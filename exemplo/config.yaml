@@ -1,0 +1,30 @@
+# Configuração de exemplo. As páginas em exemplo/paginas imitam a busca de um comparador de preços.
+canal:
+  nome: Comparador
+  minha_loja: Loja Exemplo
+  regras:
+    comissao: 16          # % cobrado pelo canal sobre a venda
+    imposto: 6            # % Simples Nacional
+    taxa_fixa: 5.00       # R$ por pedido
+    frete: 0              # R$ que eu absorvo (frete grátis)
+    margem_minima: 4      # % de lucro líquido mínimo aceito
+    passo_abaixo: 0.10    # fico R$ 0,10 abaixo do menor concorrente
+    comissao_minima_negociavel: 9   # abaixo disso o canal não aceita negociar
+
+adaptador:
+  tipo: seletores
+  item: "li.oferta"
+  titulo: ".oferta__titulo"
+  preco: ".oferta__preco"
+  loja: "[data-loja]"
+  link: "a.oferta__link@href"
+  usar_json_ld: false
+
+coleta:
+  intervalo_segundos: [1.5, 3.5]
+  pasta_cache: .cache
+
+# google_sheets:
+#   id_planilha: "COLE_O_ID_AQUI"
+#   aba: Precificação
+#   credenciais: service_account.json
