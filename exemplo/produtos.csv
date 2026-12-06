@@ -1,13 +1,14 @@
-sku;nome;custo;url_busca;estoque;termos
-NB-001;Notebook Lenovo IdeaPad 3 i5 8GB 256GB;2650;paginas/NB-001.html;23;ideapad 3|i5
-SM-002;Smartphone Samsung Galaxy A15 128GB;880;paginas/SM-002.html;7;galaxy a15|128
-TV-003;Smart TV LG 50 4K UHD;1890;paginas/TV-003.html;6;lg|50
-FN-004;Fone Bluetooth JBL Tune 520BT;185;paginas/FN-004.html;40;jbl|520
-MO-005;Monitor AOC 24 Full HD 75Hz;520;paginas/MO-005.html;32;aoc|24
-AR-006;Air Fryer Mondial 4L;210;paginas/AR-006.html;59;mondial|4l
-CA-007;Cafeteira Nespresso Essenza Mini;390;paginas/CA-007.html;5;essenza mini
-SS-008;SSD Kingston 480GB SATA;145;paginas/SS-008.html;33;kingston|480
-TC-009;Teclado Mecânico Redragon Kumara;160;paginas/TC-009.html;45;kumara
-IM-010;Impressora Epson EcoTank L3250;780;paginas/IM-010.html;58;l3250
-CX-011;Caixa de Som JBL Go 3;160;paginas/CX-011.html;25;go 3
-RT-012;Roteador TP-Link Archer C6;165;paginas/RT-012.html;0;archer c6
+sku;nome;url_busca;estoque;dias_em_estoque;termos
+NB-001;Notebook Lenovo IdeaPad 3 i5 8GB 256GB;paginas/NB-001.html;23;35;ideapad 3|i5
+SM-002;Smartphone Samsung Galaxy A15 128GB;paginas/SM-002.html;7;60;galaxy a15|128
+TV-003;Smart TV LG 50 4K UHD;paginas/TV-003.html;6;20;lg|50
+FN-004;Fone Bluetooth JBL Tune 520BT;paginas/FN-004.html;40;48;jbl|520
+MO-005;Monitor AOC 24 Full HD 75Hz;paginas/MO-005.html;32;72;aoc|24
+AR-006;Air Fryer Mondial 4L;paginas/AR-006.html;59;210;mondial|4l
+CA-007;Cafeteira Nespresso Essenza Mini;paginas/CA-007.html;5;15;essenza mini
+SS-008;SSD Kingston 480GB SATA;paginas/SS-008.html;33;90;kingston|480
+TC-009;Teclado Mecânico Redragon Kumara;paginas/TC-009.html;45;95;kumara
+IM-010;Impressora Epson EcoTank L3250;paginas/IM-010.html;58;130;l3250
+CX-011;Caixa de Som JBL Go 3;paginas/CX-011.html;25;40;go 3
+RT-012;Roteador TP-Link Archer C6;paginas/RT-012.html;0;300;archer c6
+CB-013;Cabo USB-C 1m Baseus 100W;paginas/CB-013.html;180;150;baseus|usb-c

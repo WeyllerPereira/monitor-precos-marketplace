@@ -17,6 +17,7 @@ class Produto:
     url_busca: str
     estoque: int = 0
     termos_obrigatorios: tuple[str, ...] = ()
+    dias_em_estoque: int | None = None   # desde a última entrada; vem do ERP quando existe
 
 
 @dataclass(frozen=True)
@@ -52,3 +53,11 @@ class Analise:
     decisao: Decisao
     ofertas_consideradas: int = 0
     observacoes: list[str] = field(default_factory=list)
+    # o que custaria ficar abaixo do menor concorrente, mesmo quando a decisão é não cobrir:
+    # é esse número que o setor de Compras olha para liberar (ou não) a venda com prejuízo
+    desconto_aplicado: Decimal | None = None
+    preco_para_cobrir: Decimal | None = None
+    lucro_para_cobrir: Decimal | None = None
+    margem_para_cobrir: Decimal | None = None
+    concorrentes: list[Oferta] = field(default_factory=list)
+    ofertas_suspeitas: list[Oferta] = field(default_factory=list)

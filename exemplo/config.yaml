@@ -8,7 +8,14 @@ canal:
     taxa_fixa: 5.00       # R$ por pedido
     frete: 0              # R$ que eu absorvo (frete grátis)
     margem_minima: 4      # % de lucro líquido mínimo aceito
-    passo_abaixo: 0.10    # fico R$ 0,10 abaixo do menor concorrente
+    # Quanto fico abaixo do menor concorrente, pela faixa de preço DELE.
+    # Toda faixa precisa ter regra: tetos crescentes e a última sem teto.
+    desconto_por_faixa:
+      - {ate: 99.99,  abaixo: 1.50}
+      - {ate: 399.99, abaixo: 3.00}
+      - {abaixo: 5.00}            # R$ 400 ou mais
+    desconto_maximo: 5    # % do preço: o desconto nunca passa disso (protege produto barato)
+    limite_suspeita: 30   # % abaixo da mediana: oferta ignorada (usado, golpe, outro modelo)
     comissao_minima_negociavel: 9   # abaixo disso o canal não aceita negociar
 
 adaptador:
@@ -20,9 +27,24 @@ adaptador:
   link: "a.oferta__link@href"
   usar_json_ld: false
 
+# Relatório para o setor de Compras (aba "Compras")
+compras:
+  custo_parado_mensal: 3   # % ao mês: capital empatado + armazenagem + risco de o produto ficar velho
+  meses_sem_vender: 3      # quanto tempo o produto fica parado se eu não baixar o preço
+  dias_parado_limite: 120  # parado há mais que isso: sugerir liberar mesmo com prejuízo
+
 coleta:
   intervalo_segundos: [1.5, 3.5]
   pasta_cache: .cache
+
+# Calculadora de custo da empresa no Google Sheets (alternativa ao --custos):
+# o SKU é escrito em celula_sku e o custo é lido de celula_custo.
+# calculadora:
+#   id_planilha: "COLE_O_ID_AQUI"
+#   aba: Calculadora
+#   celula_sku: B2
+#   celula_custo: B10
+#   credenciais: service_account.json
 
 # google_sheets:
 #   id_planilha: "COLE_O_ID_AQUI"

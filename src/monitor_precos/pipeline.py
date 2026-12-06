@@ -17,28 +17,49 @@ from .utils import normalizar_texto, parse_preco_br
 log = logging.getLogger(__name__)
 
 
-def carregar_produtos(caminho: str | Path, base: Path | None = None) -> list[Produto]:
-    """Lê o CSV de estoque (separador ; ou ,). Colunas: sku, nome, custo, url_busca, estoque, termos."""
-    caminho = Path(caminho)
-    base = base or caminho.parent
+def _ler_linhas(caminho: Path) -> list[dict]:
+    """Lê a exportação do ERP: Excel (.xlsx) ou CSV separado por ; ou ,."""
+    if caminho.suffix.lower() in (".xlsx", ".xls"):
+        import pandas as pd
+
+        return pd.read_excel(caminho, dtype=str).fillna("").to_dict("records")
     texto = caminho.read_text(encoding="utf-8-sig")
     dialeto = csv.Sniffer().sniff(texto.splitlines()[0], delimiters=";,")
+    return list(csv.DictReader(texto.splitlines(), dialect=dialeto))
+
+
+def _inteiro(valor) -> int:
+    texto = str(valor or "").strip().replace(".", "").replace(",", ".")
+    return int(float(texto)) if texto else 0
+
+
+def carregar_produtos(caminho: str | Path, base: Path | None = None) -> list[Produto]:
+    """Lê o estoque. Colunas: sku, nome, url_busca, estoque; opcionais: custo, termos, dias_em_estoque.
+
+    Sem a coluna custo (ou com ela vazia), o custo vem da calculadora (`custos.py`).
+    Produto com estoque zero fica de fora: não adianta brigar por preço do que não tenho.
+    """
+    caminho = Path(caminho)
+    base = base or caminho.parent
     produtos = []
-    for linha in csv.DictReader(texto.splitlines(), dialect=dialeto):
-        if int(linha.get("estoque") or 0) <= 0:
-            continue  # só monitoro o que tenho para vender
-        url = linha["url_busca"].strip()
+    for linha in _ler_linhas(caminho):
+        estoque = _inteiro(linha.get("estoque"))
+        if estoque <= 0:
+            continue
+        url = str(linha["url_busca"]).strip()
         if not url.startswith(("http://", "https://", "file:")):
             url = str((base / url).resolve())
-        termos = tuple(t.strip() for t in (linha.get("termos") or "").split("|") if t.strip())
+        termos = tuple(t.strip() for t in str(linha.get("termos") or "").split("|") if t.strip())
+        dias = str(linha.get("dias_em_estoque") or "").strip()
         produtos.append(
             Produto(
-                sku=linha["sku"].strip(),
-                nome=linha["nome"].strip(),
-                custo=parse_preco_br(linha["custo"]) or Decimal("0"),
+                sku=str(linha["sku"]).strip(),
+                nome=str(linha["nome"]).strip(),
+                custo=parse_preco_br(linha.get("custo")) or Decimal("0"),
                 url_busca=url,
-                estoque=int(linha.get("estoque") or 0),
+                estoque=estoque,
                 termos_obrigatorios=termos,
+                dias_em_estoque=_inteiro(dias) if dias else None,
             )
         )
     return produtos

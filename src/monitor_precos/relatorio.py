@@ -44,6 +44,7 @@ def para_dataframe(analises: list[Analise]) -> pd.DataFrame:
                 "Meu preço atual": float(a.meu_preco_atual) if a.meu_preco_atual else None,
                 "Menor concorrente": float(mc.preco) if mc else None,
                 "Loja concorrente": mc.loja if mc else "",
+                "Desconto aplicado": float(a.desconto_aplicado) if a.desconto_aplicado is not None else None,
                 "Preço sugerido": float(a.preco_sugerido) if a.preco_sugerido else None,
                 "Lucro (R$)": float(a.lucro_no_sugerido) if a.lucro_no_sugerido is not None else None,
                 "Margem": float(a.margem_no_sugerido) if a.margem_no_sugerido is not None else None,
@@ -51,6 +52,7 @@ def para_dataframe(analises: list[Analise]) -> pd.DataFrame:
                 "Comissão p/ empatar": float(a.comissao_necessaria) if a.comissao_necessaria is not None else None,
                 "Decisão": ROTULOS[a.decisao],
                 "Ofertas": a.ofertas_consideradas,
+                "Ofertas suspeitas": len(a.ofertas_suspeitas),
                 "Observações": " ".join(a.observacoes),
             }
         )
@@ -70,18 +72,44 @@ def resumo(df: pd.DataFrame) -> pd.DataFrame:
     return r
 
 
-def salvar_excel(df: pd.DataFrame, caminho: str | Path) -> Path:
+MOEDA = {
+    "Custo", "Meu preço atual", "Menor concorrente", "Preço sugerido", "Lucro (R$)", "Preço mínimo viável",
+    "Desconto aplicado", "Capital parado", "Preço para cobrir", "Lucro unitário", "Resultado no estoque",
+    "Custo de segurar (un.)", "Capital parado nesses produtos",
+}
+PORCENTAGEM = {"Margem", "Comissão p/ empatar", "Quanto está abaixo de mim (média)"}
+CORES_COMPRAS = {
+    "Vender": "C6EFCE",
+    "Cobrir com margem baixa": "FFEB9C",
+    "Liberar com prejuízo": "F8CBAD",
+    "Segurar": "FFC7CE",
+    "Sem concorrente": "EDEDED",
+}
+
+
+def salvar_excel(
+    df: pd.DataFrame,
+    caminho: str | Path,
+    compras: pd.DataFrame | None = None,
+    concorrentes: pd.DataFrame | None = None,
+) -> Path:
     caminho = Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(caminho, engine="openpyxl") as escritor:
         df.to_excel(escritor, sheet_name="Precificação", index=False)
+        _formatar(escritor.book["Precificação"], df, "Decisão", CORES, "Lucro (R$)")
+        if compras is not None:
+            compras.to_excel(escritor, sheet_name="Compras", index=False)
+            _formatar(escritor.book["Compras"], compras, "Sugestão", CORES_COMPRAS, "Lucro unitário")
+        if concorrentes is not None:
+            concorrentes.to_excel(escritor, sheet_name="Concorrentes", index=False)
+            _formatar(escritor.book["Concorrentes"], concorrentes, None, {}, None)
         resumo(df).to_excel(escritor, sheet_name="Resumo", index=False)
-        _formatar(escritor.book["Precificação"], df)
     log.info("Excel salvo em %s", caminho)
     return caminho
 
 
-def _formatar(ws, df: pd.DataFrame) -> None:
+def _formatar(ws, df: pd.DataFrame, col_cor: str | None, cores: dict, col_lucro: str | None) -> None:
     cabecalho = PatternFill("solid", fgColor="1F4E78")
     for celula in ws[1]:
         celula.font = Font(bold=True, color="FFFFFF")
@@ -90,28 +118,28 @@ def _formatar(ws, df: pd.DataFrame) -> None:
     ws.freeze_panes = "C2"
     ws.auto_filter.ref = ws.dimensions
 
-    moeda = {"Custo", "Meu preço atual", "Menor concorrente", "Preço sugerido", "Lucro (R$)", "Preço mínimo viável"}
-    porcentagem = {"Margem", "Comissão p/ empatar"}
+    moeda, porcentagem = MOEDA, PORCENTAGEM
     for i, coluna in enumerate(df.columns, 1):
         letra = get_column_letter(i)
-        largura = max(12, min(45, int(df[coluna].astype(str).str.len().max() if not df.empty else 10) + 2))
+        maior = df[coluna].astype(str).str.len().max() if len(df) else 10
+        largura = max(12, min(45, (0 if pd.isna(maior) else int(maior)) + 2))
         ws.column_dimensions[letra].width = largura
         formato = '"R$" #,##0.00' if coluna in moeda else "0.00%" if coluna in porcentagem else None
         if formato:
             for linha in range(2, len(df) + 2):
                 ws[f"{letra}{linha}"].number_format = formato
 
-    if "Lucro (R$)" in df.columns and len(df):
-        letra = get_column_letter(df.columns.get_loc("Lucro (R$)") + 1)
+    if col_lucro in df.columns and len(df):
+        letra = get_column_letter(df.columns.get_loc(col_lucro) + 1)
         ws.conditional_formatting.add(
             f"{letra}2:{letra}{len(df) + 1}",
             CellIsRule(operator="lessThan", formula=["0"], font=Font(color="9C0006", bold=True)),
         )
-    if "Decisão" in df.columns:
-        col = df.columns.get_loc("Decisão") + 1
+    if col_cor in df.columns:
+        col = df.columns.get_loc(col_cor) + 1
         for linha in range(2, len(df) + 2):
             celula = ws.cell(row=linha, column=col)
-            cor = CORES.get(celula.value)
+            cor = cores.get(celula.value)
             if cor:
                 celula.fill = PatternFill("solid", fgColor=cor)
 

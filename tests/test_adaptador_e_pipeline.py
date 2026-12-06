@@ -54,16 +54,23 @@ def test_carregar_produtos_ignora_sem_estoque():
     produtos = carregar_produtos(RAIZ / "exemplo/produtos.csv")
     skus = {p.sku for p in produtos}
     assert "RT-012" not in skus
-    assert len(produtos) == 11
+    assert len(produtos) == 12
     assert all(Path(p.url_busca).exists() for p in produtos)
 
 
 def test_execucao_completa_gera_excel(tmp_path, monkeypatch):
     monkeypatch.chdir(RAIZ)
     saida = tmp_path / "precos.xlsx"
-    codigo = main(["--config", "exemplo/config.yaml", "--produtos", "exemplo/produtos.csv", "--saida", str(saida)])
+    codigo = main([
+        "--config", "exemplo/config.yaml", "--produtos", "exemplo/estoque.xlsx",
+        "--custos", "exemplo/custos.csv", "--saida", str(saida),
+    ])
     assert codigo == 0
     df = pd.read_excel(saida, sheet_name="Precificação")
-    assert len(df) == 11
+    assert len(df) == 12
     assert set(df["Decisão"]) <= {"Cobrir preço", "Já sou o menor", "Negociar comissão", "Não cobrir", "Sem concorrente"}
-    assert "Resumo" in pd.ExcelFile(saida).sheet_names
+    assert pd.ExcelFile(saida).sheet_names == ["Precificação", "Compras", "Concorrentes", "Resumo"]
+    compras = pd.read_excel(saida, sheet_name="Compras")
+    assert {"Vender", "Liberar com prejuízo", "Segurar", "Cobrir com margem baixa"} <= set(compras["Sugestão"])
+    assert compras["Capital parado"].is_monotonic_decreasing
+    assert compras["Liberado? (Compras)"].isna().all()   # coluna para o Compras preencher
